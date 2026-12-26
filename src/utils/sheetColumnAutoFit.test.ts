@@ -9,7 +9,11 @@ import {
 } from './sheetColumnAutoFit'
 import { emptySheetMetadata } from './sheetMetadata'
 import { extractSheetMetadata } from './sheetWorkbookMetadataExtract'
-import { DEFAULT_COLUMN_WIDTH } from './sheetWorkbookShared'
+import {
+  DEFAULT_COLUMN_WIDTH,
+  DEFAULT_SERIALIZATION_SCAN_COLUMNS,
+  DEFAULT_SERIALIZATION_SCAN_ROWS,
+} from './sheetWorkbookShared'
 
 type SheetIndex = number
 type RowIndex = number
@@ -138,6 +142,22 @@ describe('autoFitSheetColumns', () => {
     expect(isAutoFittedSheetColumnWidth(model.asModel(), 1, fitted)).toBe(true)
     expect(isAutoFittedSheetColumnWidth(model.asModel(), 1, fitted + 20)).toBe(false)
     expect(isAutoFittedSheetColumnWidth(new FakeSheetModel().asModel(), 1, fitted)).toBe(false)
+  })
+
+  it('only measures columns and rows inside the serialization scan limits', () => {
+    const model = new FakeSheetModel()
+    const lastColumn = DEFAULT_SERIALIZATION_SCAN_COLUMNS
+    model.setCell(1, lastColumn, 'Edge column')
+    model.setCell(1, lastColumn + 1, 'Past the edge')
+    model.setCell(1, 1, 'Stage')
+    model.setCell(DEFAULT_SERIALIZATION_SCAN_ROWS, 1, 'Last scanned')
+    model.setCell(DEFAULT_SERIALIZATION_SCAN_ROWS + 1, 1, 'A row past the scan limit that is much longer')
+
+    autoFitSheetColumns(model.asModel(), measureByLength)
+
+    expect(model.getColumnWidth(0, lastColumn)).toBe('Edge column'.length * 7 + SHEET_AUTO_FIT_PADDING)
+    expect(model.widths.has(lastColumn + 1)).toBe(false)
+    expect(model.getColumnWidth(0, 1)).toBe('Last scanned'.length * 7 + SHEET_AUTO_FIT_PADDING)
   })
 
   it('does nothing when text cannot be measured', () => {

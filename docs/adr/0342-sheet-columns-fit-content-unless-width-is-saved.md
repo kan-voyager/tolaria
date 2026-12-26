@@ -30,6 +30,11 @@ fitted to its widest cell, and the fitted width is never written to the note.**
   column whose width still equals its fitted width; a width the user changes
   after the fit (drag, or IronCalc's double-click border fit) is saved as usual.
 - External workbooks built for cross-note formulas are not fitted.
+- The fit is bounded by the serialization scan limits: only columns 1-200
+  (`DEFAULT_SERIALIZATION_SCAN_COLUMNS`) and rows 1-1000
+  (`DEFAULT_SERIALIZATION_SCAN_ROWS`) are measured, so opening a very large
+  sheet stays fast. Columns past 200 keep the default width; cells past row
+  1000 do not widen their column.
 
 ## Options considered
 
