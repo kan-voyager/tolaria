@@ -163,6 +163,25 @@ describe("Tab in a rich editor table cell", () => {
 		expect(editor.document[1]?.type).toBe("table");
 	});
 
+	it("handles WebKitGTK Shift+Tab, reported as an Unidentified key", () => {
+		const editor = mountEditor();
+		placeCursorAtEndOf(editor, "A1");
+		const event = new KeyboardEvent("keydown", {
+			bubbles: true,
+			cancelable: true,
+			code: "Tab",
+			key: "Unidentified",
+			keyCode: 9,
+			shiftKey: true,
+		});
+
+		editor._tiptapEditor.view.dom.dispatchEvent(event);
+
+		expect(event.defaultPrevented).toBe(true);
+		expect(cursorText(editor)).toBe("A1");
+		expectTableUnchanged(editor);
+	});
+
 	it("leaves Ctrl+Tab and read-only tables alone", () => {
 		const editor = mountEditor();
 		placeCursorAtEndOf(editor, "A1");
