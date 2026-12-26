@@ -65,6 +65,33 @@ describe("installPdfRuntimePolyfills", () => {
 		expect(stream.locked).toBe(false);
 	});
 
+	it("releases the reader when a stream read fails or the loop stops early", async () => {
+		const prototype = polyfilledScope().ReadableStream.prototype;
+		const values = prototype[Symbol.asyncIterator] as (
+			this: ReadableStream<number>,
+		) => AsyncIterable<number>;
+		const failing = new ReadableStream<number>({
+			pull(controller) {
+				controller.error(new Error("broken stream"));
+			},
+		});
+		await expect(async () => {
+			for await (const chunk of values.call(failing)) expect(chunk).toBeUndefined();
+		}).rejects.toThrow("broken stream");
+		expect(failing.locked).toBe(false);
+
+		const endless = new ReadableStream<number>({
+			pull(controller) {
+				controller.enqueue(1);
+			},
+		});
+		for await (const chunk of values.call(endless)) {
+			expect(chunk).toBe(1);
+			break;
+		}
+		expect(endless.locked).toBe(false);
+	});
+
 	it("adds Response.prototype.bytes and Blob.prototype.bytes", async () => {
 		const scope = polyfilledScope();
 		const responseBytes = scope.Response.prototype.bytes as (

@@ -19,7 +19,7 @@ function removeOldWebKitGaps() {
 		const descriptor = Object.getOwnPropertyDescriptor(target, name);
 		if (!descriptor) continue;
 		removedApis.push([target, name, descriptor]);
-		delete (target as Record<PropertyKey, unknown>)[name];
+		Reflect.deleteProperty(target, name);
 	}
 }
 

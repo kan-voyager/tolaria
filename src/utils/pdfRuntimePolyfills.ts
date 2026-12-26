@@ -31,13 +31,24 @@ function transferToFixedLength(this: ArrayBuffer, newLength = this.byteLength): 
   return copy
 }
 
-async function* readableStreamValues<T>(this: ReadableStream<T>): AsyncGenerator<T, void, undefined> {
+function readableStreamValues<T>(this: ReadableStream<T>): AsyncIterableIterator<T> {
   const reader = this.getReader()
-  try {
-    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) yield chunk.value
-  } finally {
+  const finish = (): IteratorReturnResult<undefined> => {
     reader.releaseLock()
+    return { done: true, value: undefined }
   }
+  const iterator: AsyncIterableIterator<T> = {
+    next: () => reader.read().then(
+      (chunk) => (chunk.done ? finish() : { done: false, value: chunk.value }),
+      (error: unknown) => {
+        finish()
+        throw error
+      },
+    ),
+    return: () => Promise.resolve(finish()),
+    [Symbol.asyncIterator]: () => iterator,
+  }
+  return iterator
 }
 
 async function bodyBytes(this: Blob | Response): Promise<Uint8Array> {
